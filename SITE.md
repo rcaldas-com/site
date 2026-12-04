@@ -228,6 +228,7 @@ antes só faz a borda recachear o conteúdo velho.
 ```bash
 docker compose up -d site
 until curl -fsS -o /dev/null http://127.0.0.1:8615/; do sleep 1; done
+set -a; . /var/rcaldas/rcaldas/.env.ops; set +a
 curl -sS -X POST "https://api.cloudflare.com/client/v4/zones/$CF_ZONE_ID/purge_cache" \
   -H "Authorization: Bearer $CF_PURGE_TOKEN" -H "Content-Type: application/json" \
   --data '{"hosts":["rcaldas.com"]}'
@@ -241,10 +242,12 @@ uma chamada de purge com ele devolve `Authentication error` (code 10000).
 Ele é o token do DDNS do Monitor e tem só escopo de DNS.
 
 Criar um token novo (My Profile → API Tokens), permissão **`Zone → Cache
-Purge → Purge`**, escopado só na zona `rcaldas.com`, e gravar como
-`CF_PURGE_TOKEN` no `.env` do `us`. Token separado em vez de ampliar o do
-DDNS: o do DDNS é distribuído pelo caminho do Monitor e não deve ganhar
-poderes novos.
+Purge → Purge`**, escopado só na zona `rcaldas.com`, com filtro de IP do
+`us`, e gravar como `CF_PURGE_TOKEN` no **`.env.ops`** do `us` (desde
+04/12/2026; antes ficava no `.env` comum, que é env_file de todos os apps —
+nenhum container usa este token, então ele não deve estar em nenhum).
+Token separado em vez de ampliar o do DDNS: o do DDNS é distribuído pelo
+caminho do Monitor e não deve ganhar poderes novos.
 
 ---
 
