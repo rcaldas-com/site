@@ -225,29 +225,20 @@ oposto do objetivo.
 O purge é o **último** passo, depois do container novo estar no ar. Purgar
 antes só faz a borda recachear o conteúdo velho.
 
-```bash
-docker compose up -d site
-until curl -fsS -o /dev/null http://127.0.0.1:8615/; do sleep 1; done
-set -a; . /var/rcaldas/rcaldas/.env.ops; set +a
-curl -sS -X POST "https://api.cloudflare.com/client/v4/zones/$CF_ZONE_ID/purge_cache" \
-  -H "Authorization: Bearer $CF_PURGE_TOKEN" -H "Content-Type: application/json" \
-  --data '{"hosts":["rcaldas.com"]}'
-```
+**Feito à mão no painel da Cloudflare** (zona `rcaldas.com` → Caching →
+Configuration → Purge Cache → Custom Purge → Hostname `rcaldas.com`). Desde
+17/12/2026 não existe token de purge: o `CF_PURGE_TOKEN` foi apagado na
+rotação de credenciais depois da invasão do wallet, porque só servia a este
+passo manual e não valia manter um segredo a mais parado no servidor.
 
-Purge por `hosts` e não `purge_everything`: não faz sentido derrubar o
+Purge por hostname e não "Purge Everything": não faz sentido derrubar o
 cache do `car`/`wallet`/`/static/` porque o site publicou um post.
 
-**O `CF_TOKEN` que já existe NÃO serve pra isso** — testado em 22/08/2026:
-uma chamada de purge com ele devolve `Authentication error` (code 10000).
-Ele é o token do DDNS do Monitor e tem só escopo de DNS.
-
-Criar um token novo (My Profile → API Tokens), permissão **`Zone → Cache
-Purge → Purge`**, escopado só na zona `rcaldas.com`, com filtro de IP do
-`us`, e gravar como `CF_PURGE_TOKEN` no **`.env.ops`** do `us` (desde
-04/12/2026; antes ficava no `.env` comum, que é env_file de todos os apps —
-nenhum container usa este token, então ele não deve estar em nenhum).
-Token separado em vez de ampliar o do DDNS: o do DDNS é distribuído pelo
-caminho do Monitor e não deve ganhar poderes novos.
+**O `CF_TOKEN` NÃO serve pra isso** — ele é o token do DDNS do Monitor,
+com escopo só de DNS (uma chamada de purge com ele devolve
+`Authentication error`, code 10000). Se um dia o purge for automatizado no
+pipeline, criar um token separado (Zone → Cache Purge → Purge, só a zona
+`rcaldas.com`, filtro de IP do worker) em vez de ampliar o do DDNS.
 
 ---
 
